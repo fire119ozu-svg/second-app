@@ -209,7 +209,7 @@
     // A 区分・場所
     form.append(section(GROUPS[0], [
       fieldBox('管内／応援', 'area', [chips('area', Object.keys(CFG.ovals.area.positions), { big: true, toggle: true })], { hint: '様式で○囲み' }),
-      fieldBox('出動種別', 'kind', [chips('kind', Object.keys(CFG.ovals.kind.positions), { big: true, toggle: true })], { hint: '様式で○囲み' }),
+      fieldBox('出動種別', 'kind', [chips('kind', CFG.kindOptions, { big: true, toggle: true })], { hint: '「その他」は常に○' }),
       fieldBox('出動場所', 'place', [textInput('place', { placeholder: '例：〇〇町1丁目2-3 付近' })]),
     ]));
 

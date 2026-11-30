@@ -99,6 +99,22 @@
     throw new Error('様式に楕円 ' + name + ' が見つかりません');
   }
 
+  function addOval(drawXml, srcName, pos) {
+    if (!pos) return drawXml;
+    const re = /<xdr:twoCellAnchor[^>]*>[\s\S]*?<\/xdr:twoCellAnchor>/g;
+    let m;
+    while ((m = re.exec(drawXml))) {
+      if (m[0].indexOf('name="' + srcName + '"') < 0) continue;
+      const tmp = '<xdr:wsDr>' + m[0].replace('name="' + srcName + '"', 'name="__new__"') + '</xdr:wsDr>';
+      let nb = moveOval(tmp, '__new__', pos).slice(10, -11);
+      nb = nb.replace('name="__new__"', 'name="Oval Kind"')
+        .replace(/<xdr:cNvPr id="\d+"/, '<xdr:cNvPr id="51100"')
+        .replace(/<a:extLst><a:ext uri="\{FF2B5EF4[^"]*"><a16:creationId[^>]*\/><\/a:ext><\/a:extLst>/, '');
+      return drawXml.replace('</xdr:wsDr>', nb + '</xdr:wsDr>');
+    }
+    throw new Error('様式に楕円 ' + srcName + ' が見つかりません');
+  }
+
   function parseDT(s) {
     // 'YYYY-MM-DDTHH:MM' → 令和年など
     const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s || '');
@@ -148,9 +164,12 @@
 
     for (const ref of CFG.clearCells) sheet = setCell(sheet, ref, '');
 
-    // 楕円
+    // 「支援消防活動」の文字: 警戒・誤報・誤認・虚報のときは消す
+    if (CFG.ovals.kind.positions[report.kind]) sheet = setCell(sheet, CFG.supportCell, '');
+
+    // 楕円（管内/応援は移動、その他は常にそのまま、種別は複製して追加）
     draw = moveOval(draw, CFG.ovals.area.name, CFG.ovals.area.positions[report.area]);
-    draw = moveOval(draw, CFG.ovals.kind.name, CFG.ovals.kind.positions[report.kind]);
+    draw = addOval(draw, CFG.ovals.kind.cloneFrom, CFG.ovals.kind.positions[report.kind]);
 
     zip.file(CFG.sheetPath, sheet);
     zip.file(CFG.drawingPath, draw);
