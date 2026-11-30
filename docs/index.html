@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 外部への通信をブラウザ側で禁止（connect-src 'none'）。読み込めるのはこのサイト自身のファイルだけ。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="出動報告">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#b3261e">
+<title>出動報告書</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-row">
+    <h1>出動報告書 <small>第３号様式</small></h1>
+    <button type="button" id="btnMenu" class="btn-icon" aria-label="メニュー">☰</button>
+  </div>
+  <nav class="groupnav" id="groupNav" aria-label="入力グループ"></nav>
+</header>
+
+<main id="form" class="form"></main>
+
+<footer class="bottombar">
+  <button type="button" id="btnSave" class="btn btn-secondary">下書き保存</button>
+  <button type="button" id="btnExport" class="btn btn-primary">Excel出力</button>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- メニュー -->
+<dialog id="dlgMenu" class="sheet">
+  <h2>メニュー</h2>
+  <div class="menu-list">
+    <button type="button" class="btn btn-block" data-act="new">＋ 新規作成</button>
+    <button type="button" class="btn btn-block" data-act="history">保存した報告書（呼び出し・複製）</button>
+    <button type="button" class="btn btn-block" data-act="settings">設定（選択肢・定型文・報告者）</button>
+    <button type="button" class="btn btn-block btn-danger" data-act="wipe">全データ消去</button>
+    <button type="button" class="btn btn-block btn-ghost" data-act="close">閉じる</button>
+  </div>
+  <p class="note">入力内容はこの端末内にだけ保存され、外部へは送信されません。</p>
+</dialog>
+
+<!-- 履歴 -->
+<dialog id="dlgHistory" class="sheet">
+  <h2>保存した報告書</h2>
+  <ul id="historyList" class="history"></ul>
+  <button type="button" class="btn btn-block btn-ghost" data-close>閉じる</button>
+</dialog>
+
+<!-- 設定 -->
+<dialog id="dlgSettings" class="sheet">
+  <h2>設定</h2>
+  <p class="note">選択肢・定型文は1行に1つずつ入力してください。</p>
+  <div id="settingsBody"></div>
+  <div class="row2">
+    <button type="button" class="btn btn-ghost" data-close>キャンセル</button>
+    <button type="button" class="btn btn-primary" id="btnSettingsSave">保存</button>
+  </div>
+</dialog>
+
+<!-- 出力 -->
+<dialog id="dlgExport" class="sheet">
+  <h2>Excelファイルができました</h2>
+  <p id="exportName" class="filename"></p>
+  <button type="button" class="btn btn-primary btn-block" id="btnShare">共有／「ファイル」に保存</button>
+  <a class="btn btn-secondary btn-block" id="lnkDownload" download>ダウンロード</a>
+  <button type="button" class="btn btn-ghost btn-block" data-close>閉じる</button>
+</dialog>
+
+<!-- 確認 -->
+<dialog id="dlgConfirm" class="sheet">
+  <h2 id="confirmTitle"></h2>
+  <p id="confirmMsg" class="confirm-msg"></p>
+  <div class="row2">
+    <button type="button" class="btn btn-ghost" id="confirmNo">キャンセル</button>
+    <button type="button" class="btn btn-primary" id="confirmYes">OK</button>
+  </div>
+</dialog>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="config.js"></script>
+<script src="template-data.js"></script>
+<script src="xlsx-writer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
