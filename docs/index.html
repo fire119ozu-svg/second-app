@@ -75,6 +75,22 @@
   <button type="button" class="btn btn-ghost btn-block" data-close>閉じる</button>
 </dialog>
 
+<!-- 取り込み -->
+<dialog id="dlgImport" class="sheet">
+  <h2>指令書・メモから取り込み</h2>
+  <ol class="steps">
+    <li>下の欄を<strong>長押し</strong>して「<strong>テキストをスキャン</strong>」を選ぶ（キーボード上のスキャンボタンでも可）</li>
+    <li>カメラを指令書やメモに向け、文字が黄色の枠で囲まれたら「<strong>挿入</strong>」</li>
+    <li>「読み取る」を押し、内容を確認して「反映」</li>
+  </ol>
+  <p class="note">文字の読み取りはiPhoneの中で行われ、外部には送信されません。写真を撮らないのでカメラロールにも残りません。ここに入れた文章は保存せず、閉じると消えます。</p>
+  <textarea id="importText" class="input textarea" rows="6" placeholder="ここを長押し →「テキストをスキャン」&#10;（写真から長押しでコピーした文字を貼り付けても可）" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+  <button type="button" class="btn btn-primary btn-block" id="btnImportRun">読み取る</button>
+  <div id="importResult" class="imp-result"></div>
+  <button type="button" class="btn btn-primary btn-block" id="btnImportApply" hidden>反映</button>
+  <button type="button" class="btn btn-ghost btn-block" id="btnImportClose">閉じる</button>
+</dialog>
+
 <!-- 確認 -->
 <dialog id="dlgConfirm" class="sheet">
   <h2 id="confirmTitle"></h2>
@@ -89,6 +105,7 @@
 <script src="config.js"></script>
 <script src="template-data.js"></script>
 <script src="xlsx-writer.js"></script>
+<script src="import-parser.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

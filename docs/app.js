@@ -203,6 +203,10 @@
     form.textContent = '';
 
     // datalist（車名・職員名）
+    form.append(el('button', {
+      type: 'button', class: 'btn btn-secondary btn-block btn-import', text: '📷 指令書・メモから取り込み',
+      onclick: () => openImport(),
+    }));
     form.append(el('datalist', { id: 'dlCars' }));
     form.append(el('datalist', { id: 'dlStaff' }));
 
@@ -671,7 +675,89 @@
     });
   }
 
+  /* ---------------- 指令書・メモの取り込み ---------------- */
+  const IMPORT_LABELS = {
+    kakuchi: '覚知日時', kakuchiType: '覚知種別', shirei: '指令受信日時', shireiType: '指令種別',
+    shutsudo: '出動時刻', kisho: '帰署時刻', place: '出動場所',
+  };
+  let importFound = null;
+
+  function openImport() {
+    $('#importText').value = '';
+    $('#importResult').textContent = '';
+    $('#btnImportApply').hidden = true;
+    importFound = null;
+    $('#dlgImport').showModal();
+  }
+
+  function closeImport() {
+    // 読み取った文章は保存せずに消す
+    $('#importText').value = '';
+    $('#importResult').textContent = '';
+    importFound = null;
+    $('#dlgImport').close();
+  }
+
+  function runImport() {
+    const res = $('#importResult');
+    res.textContent = '';
+    const found = ImportParser.parse($('#importText').value);
+    const rows = [];
+    Object.keys(IMPORT_LABELS).forEach(k => {
+      if (!found[k]) return;
+      const shown = /T\d\d:/.test(found[k]) ? reiwaText(found[k]) : found[k];
+      rows.push({ key: k, label: IMPORT_LABELS[k], value: found[k], shown, cur: getPath(report, k) });
+    });
+    (found.cars || []).forEach((c, i) => {
+      const k = 'units.' + i + '.car';
+      rows.push({ key: k, label: (i + 1) + '隊目 車名', value: c, shown: c, cur: getPath(report, k) });
+    });
+    importFound = rows;
+    if (!rows.length) {
+      res.append(el('p', { class: 'note', text: '読み取れる項目が見つかりませんでした。文字が入っているか確認してください。' }));
+      $('#btnImportApply').hidden = true;
+      return;
+    }
+    res.append(el('p', { class: 'note', text: '反映する項目にチェックを入れて「反映」を押してください。' }));
+    rows.forEach((r, i) => {
+      const cb = el('input', { type: 'checkbox', 'data-imp': String(i) });
+      cb.checked = true;
+      res.append(el('label', { class: 'imp-row' }, [
+        cb,
+        el('span', { class: 'imp-body' }, [
+          el('span', { class: 'imp-label', text: r.label }),
+          el('span', { class: 'imp-value', text: r.shown }),
+          r.cur && r.cur !== r.value ? el('span', { class: 'imp-cur', text: '現在：' + (/T\d\d:/.test(r.cur) ? reiwaText(r.cur) : r.cur) + '（上書き）' }) : null,
+        ]),
+      ]));
+    });
+    $('#btnImportApply').hidden = false;
+    res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function applyImport() {
+    if (!importFound) return;
+    let n = 0;
+    document.querySelectorAll('[data-imp]').forEach(cb => {
+      if (!cb.checked) return;
+      const r = importFound[+cb.dataset.imp];
+      setPath(report, r.key, r.value);
+      n++;
+    });
+    if (importFound.some(r => r.key.startsWith('units.1') || r.key.startsWith('units.2') || r.key.startsWith('units.3'))) {
+      document.querySelectorAll('details.unit').forEach((d, i) => { if (report.units[i] && report.units[i].car) d.open = true; });
+    }
+    syncAll();
+    changed();
+    closeImport();
+    toast(n + '項目を反映しました');
+  }
+
   function bindUi() {
+    $('#btnImportRun').addEventListener('click', runImport);
+    $('#btnImportApply').addEventListener('click', applyImport);
+    $('#btnImportClose').addEventListener('click', closeImport);
+    $('#dlgImport').addEventListener('cancel', () => { $('#importText').value = ''; });
     $('#btnMenu').addEventListener('click', () => $('#dlgMenu').showModal());
     $('#btnSave').addEventListener('click', () => saveDraft().catch(showError));
     $('#btnExport').addEventListener('click', () => doExport().catch(showError));

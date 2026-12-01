@@ -206,3 +206,15 @@ dialog h2 { margin: 0 0 8px; font-size: 19px; }
   max-width: calc(100vw - 32px); z-index: 50;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* 取り込み */
+.btn-import { margin: 0 0 14px; }
+.steps { padding-left: 1.3em; margin: 6px 0; font-size: 15px; }
+.steps li { margin-bottom: 4px; }
+.imp-result { margin-top: 8px; }
+.imp-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 4px; border-top: 1px solid var(--line); }
+.imp-row input { width: 26px; height: 26px; flex: 0 0 auto; margin-top: 2px; accent-color: var(--accent); }
+.imp-body { display: flex; flex-direction: column; min-width: 0; }
+.imp-label { font-size: 13px; color: var(--sub); }
+.imp-value { font-weight: bold; word-break: break-all; }
+.imp-cur { font-size: 12px; color: var(--warn); }
