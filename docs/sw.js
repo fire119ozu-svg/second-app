@@ -3,7 +3,7 @@
  * 入力データは扱いません。ファイルを更新したら VERSION を上げてください。
  */
 'use strict';
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = 'shutsudo-app-' + VERSION;
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'xlsx-writer.js', 'import-parser.js', 'template-data.js',

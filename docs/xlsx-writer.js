@@ -150,7 +150,9 @@
 
     // 文字項目
     for (const key of Object.keys(CFG.textCells)) {
-      sheet = setCell(sheet, CFG.textCells[key], (report[key] || '').trim());
+      const v = report[key] || '';
+      // 状況・備考は先頭の全角スペース（「　救急　と…」など）を残す
+      sheet = setCell(sheet, CFG.textCells[key], (key === 'situation' || key === 'remarks') ? (v.trim() ? v.replace(/\s+$/, '') : '') : v.trim());
     }
 
     // 出動隊

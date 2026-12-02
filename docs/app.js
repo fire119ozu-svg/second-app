@@ -622,7 +622,11 @@
   async function saveSettings() {
     document.querySelectorAll('[data-set]').forEach(ta => {
       const seen = new Set();
-      settings[ta.dataset.set] = ta.value.split('\n').map(s => s.trim()).filter(s => s && !seen.has(s) && seen.add(s));
+      // 定型文は先頭の空白（「　救急　と…」など）を残す
+      const keepLead = ta.dataset.set === 'phrases';
+      settings[ta.dataset.set] = ta.value.split('\n')
+        .map(s => (keepLead ? s.replace(/\s+$/, '') : s.trim()))
+        .filter(s => s.trim() && !seen.has(s) && seen.add(s));
     });
     document.querySelectorAll('[data-set1]').forEach(inp => { settings[inp.dataset.set1] = inp.value.trim(); });
     await kvSet('settings', settings);
@@ -817,6 +821,12 @@
         if (v > pv) CFG.phraseUpdates[v].forEach(p => { if (!settings.phrases.includes(p) && !add.includes(p)) add.push(p); });
       });
       settings.phrases = add.concat(settings.phrases);
+      Object.keys(CFG.phraseReplacements || {}).map(Number).sort((a, b) => a - b).forEach(v => {
+        if (v <= pv) return;
+        const rep = CFG.phraseReplacements[v];
+        settings.phrases = settings.phrases.map(p => (p in rep ? rep[p] : p))
+          .filter((p, i, arr) => arr.indexOf(p) === i);
+      });
       settings.phrasesVersion = CFG.defaults.phrasesVersion;
       await kvSet('settings', settings);
     }
