@@ -4,7 +4,7 @@
  * 更新時はブラウザのHTTPキャッシュを使わず、必ず最新のファイルを取得します。
  */
 'use strict';
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE = 'shutsudo-app-' + VERSION;
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'xlsx-writer.js', 'import-parser.js', 'template-data.js',

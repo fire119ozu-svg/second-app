@@ -56,7 +56,25 @@
       escXml(value) + '</t></is></c>';
   }
 
+  /*
+   * 数字の書き方：1桁は全角、2桁以上は半角（例：１丁目２番３号、119番、11月、５分）。
+   * 「5.3」のように区切りを含む数は、数字の合計桁数で判断する。
+   */
+  const FW = '０１２３４５６７８９';
+  function formatDigits(value) {
+    if (typeof value === 'number') {
+      return Number.isInteger(value) && value >= 0 && value <= 9 ? FW[value] : value;
+    }
+    if (typeof value !== 'string' || !value) return value;
+    const half = value.replace(/[０-９]/g, ch => String(ch.charCodeAt(0) - 0xFF10));
+    return half.replace(/\d+(?:[.．,，]\d+)*/g, tok => {
+      const digits = tok.replace(/[^\d]/g, '');
+      return digits.length === 1 ? tok.replace(/\d/, d => FW[+d]) : tok;
+    });
+  }
+
   function setCell(xml, ref, value) {
+    value = formatDigits(value);
     const c = findCell(xml, ref);
     if (!c) throw new Error('様式にセル ' + ref + ' が見つかりません');
     return xml.slice(0, c.start) + cellXml(ref, c.style, value) + xml.slice(c.end);
@@ -195,5 +213,5 @@
     });
   }
 
-  window.XlsxWriter = { buildXlsx, unitCount, unitHasData };
+  window.XlsxWriter = { buildXlsx, unitCount, unitHasData, formatDigits };
 })();

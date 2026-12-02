@@ -32,4 +32,5 @@ iPhoneのSafari、またはホーム画面に追加したアプリで出動報�
 ```
 node scripts/e2e-test.cjs <出力先フォルダ>
 node scripts/parser-test.cjs   # 取り込み処理の確認
+node scripts/digits-test.cjs   # 数字の全角・半角ルールの確認
 ```
