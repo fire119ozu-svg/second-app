@@ -78,19 +78,18 @@
 <!-- 取り込み -->
 <dialog id="dlgImport" class="sheet">
   <h2>指令書・メモから取り込み</h2>
-  <ol class="steps">
-    <li>下の欄を<strong>1回タップ</strong>し、もう一度<strong>タップ</strong>してメニューを出す</li>
-    <li>「<strong>自動入力</strong>」→「<strong>テキストをスキャン</strong>」を選ぶ（iPhoneによってはメニューに直接「テキストをスキャン」、または「＞」の先にあります）</li>
-    <li>カメラを指令書やメモに向け、文字が黄色の枠で囲まれたら「<strong>挿入</strong>」</li>
-    <li>「読み取る」を押し、内容を確認して「反映」</li>
-  </ol>
-  <p class="note">メニューに出ない場合：カメラアプリを指令書に向け、右下の文字認識ボタン（［≡］のような印）→「すべてを選択」→「コピー」で、下の欄に貼り付けてください（写真は保存されません）。</p>
-  <p class="note">文字の読み取りはiPhoneの中で行われ、外部には送信されません。写真を撮らないのでカメラロールにも残りません。ここに入れた文章は保存せず、閉じると消えます。</p>
-  <textarea id="importText" class="input textarea" rows="6" placeholder="ここをタップ →「自動入力」→「テキストをスキャン」&#10;（コピーした文字の貼り付けも可）" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
-  <button type="button" class="btn btn-primary btn-block" id="btnImportRun">読み取る</button>
+  <p class="imp-hint">欄を<strong>タップ</strong> →「<strong>自動入力</strong>」→「<strong>テキストをスキャン</strong>」→ カメラを向けて「<strong>挿入</strong>」</p>
+  <textarea id="importText" class="input textarea" rows="5" placeholder="タップ →「自動入力」→「テキストをスキャン」" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
   <div id="importResult" class="imp-result"></div>
   <button type="button" class="btn btn-primary btn-block" id="btnImportApply" hidden>反映</button>
+  <button type="button" class="btn btn-secondary btn-block" id="btnImportRun">読み取る</button>
   <button type="button" class="btn btn-ghost btn-block" id="btnImportClose">閉じる</button>
+  <details class="imp-help">
+    <summary>うまくいかないとき・注意</summary>
+    <p class="note">メニューに「自動入力」が無い場合は、メニューの「＞」の先、またはメニューに直接「テキストをスキャン」があります。</p>
+    <p class="note">それでも無い場合：カメラアプリを指令書に向け、右下の文字認識ボタン（［≡］のような印）→「すべてを選択」→「コピー」で、上の欄に貼り付けてください（写真は保存されません）。</p>
+    <p class="note">文字の読み取りはiPhoneの中で行われ、外部には送信されません。ここに入れた文章は保存せず、閉じると消えます。メニューの真ん中の作文ツール（Apple Intelligence）は使わないでください。</p>
+  </details>
 </dialog>
 
 <!-- 確認 -->

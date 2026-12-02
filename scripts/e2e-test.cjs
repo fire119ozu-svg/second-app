@@ -34,9 +34,9 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
   // 指令書の取り込み（架空の内容）
   await page.click('.btn-import');
+  const importFocused = await page.evaluate(() => document.activeElement && document.activeElement.id);
   await page.fill('#importText', '災害種別　救　急　　災害分類　急病　　覚知種別　１１９携帯\n覚知時刻　２０２６年１１月３０日　２１時２６分\n指令時刻　２０２６年１１月３０日　２１時３１分\n出動場所　高知市試験町１丁目２番３号\n出動車両\n中央署　中央３号\n出動 21:33\n引揚 21:35\n帰署 :40');
-  await page.click('#btnImportRun');
-  await page.waitForSelector('.imp-row');
+  await page.waitForSelector('.imp-row'); // 自動で読み取られる
   await page.screenshot({ path: path.join(outDir, 'shot-import.png') });
   await page.click('#btnImportApply');
   const imported = await page.evaluate(() => ['kakuchi', 'shirei', 'shutsudo', 'kisho', 'kakuchiType', 'shireiType', 'place', 'units.0.car']
@@ -114,7 +114,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.waitForSelector('#dlgHistory[open] li');
   const histAfter = await page.$$eval('.hist', l => l.length);
 
-  console.log(JSON.stringify({ imported, importTextLeft, name, attr, overflow, badges, kept, histCount, histCount2, afterWipe, histAfter, external, problems }, null, 1));
+  console.log(JSON.stringify({ importFocused, imported, importTextLeft, name, attr, overflow, badges, kept, histCount, histCount2, afterWipe, histAfter, external, problems }, null, 1));
   await browser.close();
   server.close();
 })();

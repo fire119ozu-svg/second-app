@@ -687,7 +687,12 @@
     $('#importResult').textContent = '';
     $('#btnImportApply').hidden = true;
     importFound = null;
-    $('#dlgImport').showModal();
+    const dlg = $('#dlgImport');
+    dlg.showModal();
+    // ボタンを押した操作の中で欄にカーソルを置く（キーボードが開き、あと1回のタップでメニューが出る）
+    const ta = $('#importText');
+    ta.focus();
+    dlg.scrollTop = 0;
   }
 
   function closeImport() {
@@ -755,6 +760,12 @@
 
   function bindUi() {
     $('#btnImportRun').addEventListener('click', runImport);
+    // 文字が挿入されたら自動で読み取る
+    let impTimer = null;
+    $('#importText').addEventListener('input', () => {
+      clearTimeout(impTimer);
+      impTimer = setTimeout(() => { if ($('#importText').value.trim()) runImport(); }, 700);
+    });
     $('#btnImportApply').addEventListener('click', applyImport);
     $('#btnImportClose').addEventListener('click', closeImport);
     $('#dlgImport').addEventListener('cancel', () => { $('#importText').value = ''; });

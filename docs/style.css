@@ -221,3 +221,7 @@ dialog h2 { margin: 0 0 8px; font-size: 19px; }
 
 /* hidden属性を確実に効かせる（.btn の display 指定より優先） */
 [hidden] { display: none !important; }
+
+.imp-hint { font-size: 15px; margin: 4px 0 10px; }
+.imp-help { margin-top: 10px; }
+.imp-help summary { min-height: 44px; display: flex; align-items: center; color: var(--sub); font-size: 14px; }
