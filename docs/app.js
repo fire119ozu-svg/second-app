@@ -832,12 +832,26 @@
     }
     buildForm();
     bindUi();
+    $('#appVersion').textContent = 'アプリの版：' + CFG.appVersion;
     const cur = await kvGet('current');
     await loadReport(cur || newReport());
     // ストレージの永続化を要求（自動削除されにくくする）
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      // 新しい版が届いたら自動で読み込み直す（初回インストール時は除く）
+      const hadController = !!navigator.serviceWorker.controller;
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || reloading) return;
+        reloading = true;
+        kvSet('current', report).finally(() => location.reload());
+      });
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+        // アプリに戻ってきたときにも更新を確認
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        });
+      }).catch(() => {});
     }
   }
 

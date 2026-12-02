@@ -1,9 +1,10 @@
 /*
  * オフライン用。アプリ本体のファイルだけを端末に保存します。
- * 入力データは扱いません。ファイルを更新したら VERSION を上げてください。
+ * 入力データは扱いません。ファイルを更新したら VERSION と config.js の appVersion を上げてください。
+ * 更新時はブラウザのHTTPキャッシュを使わず、必ず最新のファイルを取得します。
  */
 'use strict';
-const VERSION = 'v8';
+const VERSION = 'v9';
 const CACHE = 'shutsudo-app-' + VERSION;
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'xlsx-writer.js', 'import-parser.js', 'template-data.js',
@@ -11,7 +12,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
