@@ -827,6 +827,10 @@
         settings.phrases = settings.phrases.map(p => (p in rep ? rep[p] : p))
           .filter((p, i, arr) => arr.indexOf(p) === i);
       });
+      if (CFG.phraseCircleToSpace && pv < CFG.phraseCircleToSpace) {
+        settings.phrases = settings.phrases.map(p => p.replace(/[○〇◯]/g, '\u3000'))
+          .filter((p, i, arr) => arr.indexOf(p) === i);
+      }
       settings.phrasesVersion = CFG.defaults.phrasesVersion;
       await kvSet('settings', settings);
     }

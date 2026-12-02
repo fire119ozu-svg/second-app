@@ -5,7 +5,7 @@
 'use strict';
 
 window.REPORT_CONFIG = {
-  appVersion: 'v9',
+  appVersion: 'v10',
   sheetPath: 'xl/worksheets/sheet1.xml',
   drawingPath: 'xl/drawings/drawing1.xml',
 
@@ -73,23 +73,22 @@ window.REPORT_CONFIG = {
   phraseReplacements: {
     3: { '○救急○と同時出動する。': '　救急　と同時出動する。' },
   },
+  // 既に使っている端末で、定型文の○を全角スペースに置き換える版
+  phraseCircleToSpace: 4,
 
   defaults: {
-    phrasesVersion: 3,
+    phrasesVersion: 4,
     kakuchiTypes: ['119番（固定電話）', '119番（携帯電話）', '119番（IP電話）', '加入電話', '駆け付け', '警察通報', '自動通報', 'その他'],
     shireiTypes: ['火災出動', '警戒出動', '救助出動', '調査出動', '支援出動', 'その他'],
     cars: [],
     staff: [],
     phrases: [
-      '上記場所で、',
+      '上記場所で、　歳　性の呼吸が無いと家族が119番通報し、',
       '　救急　と同時出動する。',
       '現場を引き揚げ帰署する。',
-      '現場到着時、火災等の事実なし。',
-      '関係者から聴取したところ、',
-      '調理中の煙による誤報と判明した。',
-      '自動火災報知設備の誤作動と判明した。',
-      '警察官に引き継ぎ、引き揚げた。',
-      '異常なしを確認し、引き揚げた。',
+      '現場到着時、火災兆候無し。',
+      '現場を警察官に引き継ぎ、引き揚げる。',
+      '異常が無い事を確認し、引き揚げる。',
     ],
     repDept: '',
     repTitle: '',
