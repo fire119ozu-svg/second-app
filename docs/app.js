@@ -809,6 +809,17 @@
     const saved = await kvGet('settings');
     settings = Object.assign(clone(CFG.defaults), saved || {});
     if (!saved) await kvSet('settings', settings);
+    // 既に使っている端末には、追加された定型文を先頭に足す（自分で消した後は再追加しない）
+    const pv = (saved && saved.phrasesVersion) || 1;
+    if (saved && pv < CFG.defaults.phrasesVersion) {
+      const add = [];
+      Object.keys(CFG.phraseUpdates || {}).map(Number).sort((a, b) => a - b).forEach(v => {
+        if (v > pv) CFG.phraseUpdates[v].forEach(p => { if (!settings.phrases.includes(p) && !add.includes(p)) add.push(p); });
+      });
+      settings.phrases = add.concat(settings.phrases);
+      settings.phrasesVersion = CFG.defaults.phrasesVersion;
+      await kvSet('settings', settings);
+    }
     buildForm();
     bindUi();
     const cur = await kvGet('current');
