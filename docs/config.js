@@ -5,7 +5,7 @@
 'use strict';
 
 window.REPORT_CONFIG = {
-  appVersion: 'v16',
+  appVersion: 'v17',
   sheetPath: 'xl/worksheets/sheet1.xml',
   drawingPath: 'xl/drawings/drawing1.xml',
 
@@ -60,7 +60,7 @@ window.REPORT_CONFIG = {
     },
   },
 
-  // 出動種別の選択肢。「支援消防活動」以外を選ぶと、様式の「支援消防活動」（BH33）の文字を消す。
+  // 出動種別の選択肢（任意）。「支援消防活動」を選んだときだけ様式の「支援消防活動」（BH33）の文字を残す。
   kindOptions: ['警戒', '誤報', '誤認', '虚報', '支援消防活動'],
   supportKind: '支援消防活動',
   supportCell: 'BH33',

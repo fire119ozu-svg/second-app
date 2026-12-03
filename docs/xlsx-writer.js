@@ -184,8 +184,8 @@
 
     for (const ref of CFG.clearCells) sheet = setCell(sheet, ref, '');
 
-    // 「支援消防活動」の文字: 警戒・誤報・誤認・虚報のときは消す
-    if (CFG.ovals.kind.positions[report.kind]) sheet = setCell(sheet, CFG.supportCell, '');
+    // 「支援消防活動」を選んだときだけ文字を残す（未選択・警戒〜虚報のときは消す）
+    if (report.kind !== CFG.supportKind) sheet = setCell(sheet, CFG.supportCell, '');
 
     // 楕円（管内/応援は移動、その他は常にそのまま、種別は複製して追加）
     draw = moveOval(draw, CFG.ovals.area.name, CFG.ovals.area.positions[report.area]);
