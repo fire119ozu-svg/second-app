@@ -18,6 +18,7 @@ iPhoneのSafari、またはホーム画面に追加したアプリで出動報�
 | `docs/config.js` | **項目とセル番地の対応表**、楕円の位置、選択肢の初期値 |
 | `docs/template-data.js` | 様式を埋め込んだもの（自動生成） |
 | `docs/vendor/jszip.min.js` | xlsxの読み書きに使うライブラリ（JSZip 3.10.1、MITライセンス） |
+| `docs/pdf-maker.js` | 撮影した指令書の写真からPDFを作る処理（端末内で処理） |
 | `docs/sw.js` | オフラインで動かすための処理 |
 | `template/template.xlsx` | 元の様式（リンク・個人名・パスを削除済み） |
 
