@@ -5,7 +5,7 @@
 'use strict';
 
 window.REPORT_CONFIG = {
-  appVersion: 'v15',
+  appVersion: 'v16',
   sheetPath: 'xl/worksheets/sheet1.xml',
   drawingPath: 'xl/drawings/drawing1.xml',
 
@@ -78,7 +78,7 @@ window.REPORT_CONFIG = {
 
   defaults: {
     phrasesVersion: 4,
-    kakuchiTypes: ['119番（固定電話）', '119番（携帯電話）', '119番（IP電話）', '加入電話', '駆け付け', '警察通報', '自動通報', 'その他'],
+    kakuchiTypes: ['119番（固定）', '119番（携帯）', '119番（IP）', '加入（固定）', '自己覚知', '警察電話', 'その他'],
     shireiTypes: ['救急（高度急病）', '救急（高度交通）', '救急（高度自損）', '救急（高度一般）', '救急（交通）', '救急（急病）'],
     cars: [],
     staff: [],
