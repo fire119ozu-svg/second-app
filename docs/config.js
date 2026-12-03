@@ -5,7 +5,7 @@
 'use strict';
 
 window.REPORT_CONFIG = {
-  appVersion: 'v14',
+  appVersion: 'v15',
   sheetPath: 'xl/worksheets/sheet1.xml',
   drawingPath: 'xl/drawings/drawing1.xml',
 

@@ -711,16 +711,12 @@
   function buildAttachCard() {
     const input = el('input', { type: 'file', id: 'pdfInput', accept: 'application/pdf,.pdf', class: 'visually-hidden' });
     input.addEventListener('change', () => onPdfChosen(input).catch(showError));
-    // capture 付き：カメラが直接起動し、写真はカメラロールに保存されない
-    const cam = el('input', { type: 'file', id: 'camInput', accept: 'image/*', capture: 'environment', class: 'visually-hidden' });
-    cam.addEventListener('change', () => onPhotoTaken(cam).catch(showError));
     return el('section', { class: 'card attach-card', id: 'gPdf' }, [
       el('h2', {}, [el('span', { text: '指令書（PDF）' }), el('span', { class: 'badge-sub', text: '任意' })]),
-      input, cam,
+      input,
       el('div', { id: 'attachEmpty' }, [
-        el('p', { class: 'note', text: '撮影した指令書はPDFになり、Excel出力のときに一緒に出力されます。写真はカメラロールに残りません。' }),
-        el('button', { type: 'button', class: 'btn btn-primary btn-block', text: '📷 指令書を撮影', onclick: () => cam.click() }),
-        el('button', { type: 'button', class: 'btn btn-secondary btn-block', text: '📄 保存済みのPDFを選ぶ', onclick: () => input.click() }),
+        el('p', { class: 'note', text: 'ファイルアプリの「書類をスキャン」で「このiPhone内」に保存したPDFを添付すると、Excel出力のときに一緒に出力されます。' }),
+        el('button', { type: 'button', class: 'btn btn-secondary btn-block', text: '📄 指令書PDFを添付', onclick: () => input.click() }),
       ]),
       el('div', { id: 'attachFilled', hidden: true }, [
         el('div', { class: 'attach-info' }, [
@@ -732,30 +728,11 @@
         ]),
         el('div', { class: 'mini-btns' }, [
           el('a', { class: 'btn-mini', id: 'attachView', target: '_blank', rel: 'noopener', text: '表示' }),
-          el('button', { type: 'button', class: 'btn-mini', id: 'attachAddPage', text: '📷 ページを追加', onclick: () => cam.click() }),
-          el('button', { type: 'button', class: 'btn-mini', id: 'attachReplace', text: '差し替え', onclick: () => input.click() }),
+          el('button', { type: 'button', class: 'btn-mini', text: '差し替え', onclick: () => input.click() }),
           el('button', { type: 'button', class: 'btn-mini btn-mini-ghost', text: '削除', onclick: () => removeAttach().catch(showError) }),
         ]),
       ]),
     ]);
-  }
-
-  async function onPhotoTaken(cam) {
-    const f = cam.files && cam.files[0];
-    cam.value = '';
-    if (!f) return;
-    toast('PDFを作成中…');
-    const page = await PdfMaker.processPhoto(f);
-    const pages = (attach && attach.pages ? attach.pages : []).concat([{ data: page.data.buffer.slice(0), width: page.width, height: page.height }]);
-    const pdf = PdfMaker.makePdf(pages.map(p => ({ data: new Uint8Array(p.data), width: p.width, height: p.height })));
-    attach = { name: '指令書（撮影）.pdf', type: 'application/pdf', size: pdf.length, addedAt: new Date().toISOString(), data: pdf.buffer, pages };
-    await filePut(report.id, attach);
-    report.attachName = attach.name;
-    await repPut(clone(report));
-    changed();
-    await kvSet('current', report); // 添付はすぐ保存する
-    renderAttach();
-    toast(pages.length + 'ページ目を追加しました');
   }
 
   function fmtSize(n) {
@@ -768,10 +745,7 @@
     $('#attachFilled').hidden = !attach;
     if (!attach) return;
     $('#attachName').textContent = attach.name;
-    const pagesText = attach.pages ? attach.pages.length + 'ページ・' : '';
-    $('#attachMeta').textContent = pagesText + fmtSize(attach.size) + '・Excel出力時に一緒に出力';
-    $('#attachAddPage').hidden = !attach.pages;
-    $('#attachReplace').hidden = !!attach.pages;
+    $('#attachMeta').textContent = fmtSize(attach.size) + '・Excel出力時に一緒に出力';
     attachUrl = URL.createObjectURL(new Blob([attach.data], { type: 'application/pdf' }));
     $('#attachView').href = attachUrl;
   }
@@ -801,7 +775,7 @@
   }
 
   async function removeAttach() {
-    if (!(await confirmBox('添付を削除', '添付した指令書PDF（撮影したページを含む）をこの報告書から削除します。', '削除'))) return;
+    if (!(await confirmBox('添付を削除', '添付した指令書PDFをこの報告書から削除します。', '削除'))) return;
     await fileDel(report.id);
     attach = null;
     report.attachName = '';
