@@ -69,29 +69,15 @@
 
 <!-- 出力 -->
 <dialog id="dlgExport" class="sheet">
-  <h2>Excelファイルができました</h2>
-  <p id="exportName" class="filename"></p>
+  <h2 id="exportTitle">Excelファイルができました</h2>
+  <div id="exportName" class="filename"></div>
   <button type="button" class="btn btn-primary btn-block" id="btnShare">共有／「ファイル」に保存</button>
-  <a class="btn btn-secondary btn-block" id="lnkDownload" download>ダウンロード</a>
+  <a class="btn btn-secondary btn-block" id="lnkDownload" download>Excelをダウンロード</a>
+  <a class="btn btn-secondary btn-block" id="lnkDownloadPdf" download hidden>指令書PDFをダウンロード</a>
+  <p class="note">外部に出さないため、保存先は「<strong>このiPhone内</strong>」を選んでください。「iCloud Drive」を選ぶとクラウドに保存されます。</p>
   <button type="button" class="btn btn-ghost btn-block" data-close>閉じる</button>
 </dialog>
 
-<!-- 取り込み -->
-<dialog id="dlgImport" class="sheet">
-  <h2>指令書・メモから取り込み</h2>
-  <p class="imp-hint">欄を<strong>タップ</strong> →「<strong>自動入力</strong>」→「<strong>テキストをスキャン</strong>」→ カメラを向けて「<strong>挿入</strong>」</p>
-  <textarea id="importText" class="input textarea" rows="5" placeholder="タップ →「自動入力」→「テキストをスキャン」" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
-  <div id="importResult" class="imp-result"></div>
-  <button type="button" class="btn btn-primary btn-block" id="btnImportApply" hidden>反映</button>
-  <button type="button" class="btn btn-secondary btn-block" id="btnImportRun">読み取る</button>
-  <button type="button" class="btn btn-ghost btn-block" id="btnImportClose">閉じる</button>
-  <details class="imp-help">
-    <summary>うまくいかないとき・注意</summary>
-    <p class="note">メニューに「自動入力」が無い場合は、メニューの「＞」の先、またはメニューに直接「テキストをスキャン」があります。</p>
-    <p class="note">それでも無い場合：カメラアプリを指令書に向け、右下の文字認識ボタン（［≡］のような印）→「すべてを選択」→「コピー」で、上の欄に貼り付けてください（写真は保存されません）。</p>
-    <p class="note">文字の読み取りはiPhoneの中で行われ、外部には送信されません。ここに入れた文章は保存せず、閉じると消えます。メニューの真ん中の作文ツール（Apple Intelligence）は使わないでください。</p>
-  </details>
-</dialog>
 
 <!-- 確認 -->
 <dialog id="dlgConfirm" class="sheet">
@@ -107,7 +93,6 @@
 <script src="config.js"></script>
 <script src="template-data.js"></script>
 <script src="xlsx-writer.js"></script>
-<script src="import-parser.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -32,16 +32,11 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.waitForSelector('[data-bind="place"]');
   await page.screenshot({ path: path.join(outDir, 'shot-empty.png') });
 
-  // 指令書の取り込み（架空の内容）
-  await page.click('.btn-import');
-  const importFocused = await page.evaluate(() => document.activeElement && document.activeElement.id);
-  await page.fill('#importText', '災害種別　救　急　　災害分類　急病　　覚知種別　１１９携帯\n覚知時刻　２０２６年１１月３０日　２１時２６分\n指令時刻　２０２６年１１月３０日　２１時３１分\n出動場所　高知市試験町１丁目２番３号\n出動車両\n中央署　中央３号\n出動 21:33\n引揚 21:35\n帰署 :40');
-  await page.waitForSelector('.imp-row'); // 自動で読み取られる
-  await page.screenshot({ path: path.join(outDir, 'shot-import.png') });
-  await page.click('#btnImportApply');
-  const imported = await page.evaluate(() => ['kakuchi', 'shirei', 'shutsudo', 'kisho', 'kakuchiType', 'shireiType', 'place', 'units.0.car']
-    .map(k => document.querySelector('[data-bind="' + k + '"]').value));
-  const importTextLeft = await page.inputValue('#importText');
+  // 指令書PDFの添付（テスト用の小さなPDF）
+  const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
+  await page.setInputFiles('#pdfInput', { name: 'scan.pdf', mimeType: 'application/pdf', buffer: pdfBytes });
+  await page.waitForSelector('#attachFilled:not([hidden])');
+  const attachShown = await page.textContent('#attachName');
 
   await page.click('[data-chips="area"] .chip[data-value="応援"]');
   await page.click('[data-chips="kind"] .chip[data-value="誤報"]');
@@ -81,12 +76,17 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const name = dl.suggestedFilename();
   const attr = await page.$eval('#lnkDownload', a => a.download + ' | ' + a.href.slice(0, 30));
   await dl.saveAs(path.join(outDir, 'out.xlsx'));
+  const exportNames = await page.$$eval('#exportName div', l => l.map(e => e.textContent));
+  const [dlPdf] = await Promise.all([page.waitForEvent('download'), page.click('#lnkDownloadPdf')]);
+  await dlPdf.saveAs(path.join(outDir, 'out.pdf'));
+  const pdfSame = fs.readFileSync(path.join(outDir, 'out.pdf')).equals(pdfBytes);
   await page.click('#dlgExport [data-close]');
 
   // 再読み込み後も残っているか
   await page.reload();
   await page.waitForSelector('[data-bind="place"]');
   const kept = await page.inputValue('[data-bind="place"]');
+  const attachKept = await page.textContent('#attachName');
 
   // 履歴・複製
   await page.click('#btnMenu');
@@ -98,6 +98,8 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.click('[data-act="history"]');
   await page.waitForSelector('#dlgHistory[open] .hist');
   const histCount2 = await page.$$eval('.hist', l => l.length);
+  const histMeta = await page.$$eval('.hist', l => l.map(e => e.textContent.includes('指令書PDFあり')));
+  const dupAttach = await page.$eval('#attachFilled', e => e.hidden ? 'なし' : 'あり');
   await page.screenshot({ path: path.join(outDir, 'shot-history.png') });
   await page.click('#dlgHistory [data-close]');
 
@@ -114,7 +116,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.waitForSelector('#dlgHistory[open] li');
   const histAfter = await page.$$eval('.hist', l => l.length);
 
-  console.log(JSON.stringify({ importFocused, imported, importTextLeft, name, attr, overflow, badges, kept, histCount, histCount2, afterWipe, histAfter, external, problems }, null, 1));
+  console.log(JSON.stringify({ attachShown, exportNames, pdfSame, attachKept, histMeta, dupAttach, name, attr, overflow, badges, kept, histCount, histCount2, afterWipe, histAfter, external, problems }, null, 1));
   await browser.close();
   server.close();
 })();

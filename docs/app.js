@@ -15,11 +15,13 @@
   function db() {
     if (!dbp) {
       dbp = new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 1);
+        const req = indexedDB.open(DB_NAME, 2);
         req.onupgradeneeded = () => {
           const d = req.result;
           if (!d.objectStoreNames.contains('reports')) d.createObjectStore('reports', { keyPath: 'id' });
           if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+          // 添付した指令書PDF（報告書IDごと）。端末内にだけ保存する
+          if (!d.objectStoreNames.contains('files')) d.createObjectStore('files');
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -43,6 +45,9 @@
   const repGet = id => tx('reports', 'readonly', s => s.get(id));
   const repDel = id => tx('reports', 'readwrite', s => s.delete(id));
   const repAll = () => tx('reports', 'readonly', s => s.getAll());
+  const fileGet = id => tx('files', 'readonly', s => s.get(id));
+  const filePut = (id, v) => tx('files', 'readwrite', s => s.put(v, id));
+  const fileDel = id => tx('files', 'readwrite', s => s.delete(id));
 
   /* ---------------- 状態 ---------------- */
   let settings = null;
@@ -61,7 +66,7 @@
       area: '', kind: '', place: '',
       kakuchi: '', kakuchiType: '', shirei: '', shireiType: '', shutsudo: '', kisho: '',
       units: [emptyUnit(), emptyUnit(), emptyUnit(), emptyUnit()],
-      situation: '', remarks: '',
+      situation: '', remarks: '', attachName: '',
       repDept: settings.repDept || '', repTitle: settings.repTitle || '', repName: settings.repName || '',
     };
   }
@@ -70,6 +75,7 @@
     if (!r) return true;
     const simple = ['area', 'kind', 'place', 'kakuchi', 'kakuchiType', 'shirei', 'shireiType', 'shutsudo', 'kisho', 'situation', 'remarks'];
     if (simple.some(k => (r[k] || '').trim())) return false;
+    if (r.attachName) return false;
     return !r.units.some(u => UNIT_KEYS.some(k => (u[k] || '').trim()) || (u.count || '').trim());
   }
 
@@ -203,10 +209,7 @@
     form.textContent = '';
 
     // datalist（車名・職員名）
-    form.append(el('button', {
-      type: 'button', class: 'btn btn-secondary btn-block btn-import', text: '📷 指令書・メモから取り込み',
-      onclick: () => openImport(),
-    }));
+    form.append(buildAttachCard());
     form.append(el('datalist', { id: 'dlCars' }));
     form.append(el('datalist', { id: 'dlStaff' }));
 
@@ -477,6 +480,7 @@
     const base = newReport();
     for (const k of Object.keys(base)) if (report[k] === undefined) report[k] = base[k];
     while (report.units.length < 4) report.units.push(emptyUnit());
+    await loadAttach();
     await kvSet('current', report);
     syncAll();
     window.scrollTo({ top: 0 });
@@ -487,14 +491,14 @@
   }
 
   /* ---------------- 出力 ---------------- */
-  let lastUrl = null;
-  let lastFile = null;
+  let lastUrls = [];
+  let lastFiles = [];
 
-  function fileName() {
+  function baseName() {
     const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(report.kakuchi || '');
     const d = m ? m[1] + m[2] + m[3] + '_' + m[4] + m[5] : nowLocal().replace(/[-:]/g, '').replace('T', '_');
     const place = (report.place || '').replace(/[\\/:*?"<>|\s]/g, '').slice(0, 15);
-    return '出動報告書_' + d + (place ? '_' + place : '') + '.xlsx';
+    return '出動報告書_' + d + (place ? '_' + place : '');
   }
 
   async function doExport() {
@@ -507,16 +511,33 @@
     btn.disabled = true; btn.textContent = '作成中…';
     try {
       const blob = await XlsxWriter.buildXlsx(report);
-      const name = fileName();
-      if (lastUrl) URL.revokeObjectURL(lastUrl);
-      lastUrl = URL.createObjectURL(blob);
-      lastFile = new File([blob], name, { type: blob.type });
+      const base = baseName();
+      lastUrls.forEach(u => URL.revokeObjectURL(u));
+      lastUrls = []; lastFiles = [];
+      const xlsx = new File([blob], base + '.xlsx', { type: blob.type });
+      lastFiles.push(xlsx);
+      let pdf = null;
+      if (attach) {
+        pdf = new File([attach.data], base + '_指令書.pdf', { type: 'application/pdf' });
+        lastFiles.push(pdf);
+      }
       report.exportedAt = new Date().toISOString();
       await saveDraft(true);
-      $('#exportName').textContent = name;
-      const a = $('#lnkDownload');
-      a.href = lastUrl; a.download = name;
-      $('#btnShare').hidden = !(navigator.canShare && navigator.canShare({ files: [lastFile] }));
+
+      $('#exportTitle').textContent = pdf ? 'ExcelとPDFができました' : 'Excelファイルができました';
+      const names = $('#exportName');
+      names.textContent = '';
+      lastFiles.forEach(f => names.append(el('div', { text: (f === pdf ? '📄 ' : '📊 ') + f.name })));
+      const setLink = (a, f) => {
+        if (!f) { a.hidden = true; return; }
+        const u = URL.createObjectURL(f);
+        lastUrls.push(u);
+        a.href = u; a.download = f.name; a.hidden = false;
+      };
+      setLink($('#lnkDownload'), xlsx);
+      setLink($('#lnkDownloadPdf'), pdf);
+      $('#btnShare').hidden = !(navigator.canShare && navigator.canShare({ files: lastFiles }));
+      $('#btnShare').textContent = pdf ? '共有／「ファイル」に保存（2ファイル）' : '共有／「ファイル」に保存';
       $('#dlgExport').showModal();
     } catch (e) {
       showError(e);
@@ -527,7 +548,7 @@
 
   async function share() {
     try {
-      await navigator.share({ files: [lastFile] });
+      await navigator.share({ files: lastFiles });
     } catch (e) {
       if (e && e.name === 'AbortError') return;
       toast('共有できませんでした。「ダウンロード」をお試しください');
@@ -565,7 +586,7 @@
       list.append(el('li', { class: 'hist' + (r.id === report.id ? ' current' : '') }, [
         el('div', { class: 'hist-title', text: title }),
         el('div', { class: 'hist-meta', text: when }),
-        el('div', { class: 'hist-meta', text: '更新 ' + fmtDate(r.updatedAt) + (r.exportedAt ? '・出力済' : '・下書き') + (r.id === report.id ? '・編集中' : '') }),
+        el('div', { class: 'hist-meta', text: '更新 ' + fmtDate(r.updatedAt) + (r.exportedAt ? '・出力済' : '・下書き') + (r.attachName ? '・指令書PDFあり' : '') + (r.id === report.id ? '・編集中' : '') }),
         el('div', { class: 'hist-btns' }, [
           el('button', { type: 'button', class: 'btn btn-small', text: '開く', onclick: async () => { await loadReport(await repGet(r.id)); $('#dlgHistory').close(); toast('呼び出しました'); } }),
           el('button', {
@@ -574,6 +595,7 @@
               const c = clone(await repGet(r.id));
               const now = new Date().toISOString();
               c.id = uid(); c.createdAt = now; c.updatedAt = now; c.exportedAt = '';
+              c.attachName = ''; // 指令書PDFは複製しない
               await repPut(c);
               await loadReport(c); $('#dlgHistory').close(); toast('複製しました（複製した方を編集中）');
             },
@@ -583,6 +605,7 @@
             onclick: async () => {
               if (!(await confirmBox('削除しますか？', title + ' を削除します。元に戻せません。', '削除'))) return;
               await repDel(r.id);
+              await fileDel(r.id);
               if (r.id === report.id) await loadReport(newReport());
               openHistory();
             },
@@ -679,100 +702,88 @@
     });
   }
 
-  /* ---------------- 指令書・メモの取り込み ---------------- */
-  const IMPORT_LABELS = {
-    kakuchi: '覚知日時', kakuchiType: '覚知種別', shirei: '指令受信日時', shireiType: '指令種別',
-    shutsudo: '出動時刻', kisho: '帰署時刻', place: '出動場所',
-  };
-  let importFound = null;
+  /* ---------------- 指令書PDFの添付 ---------------- */
+  // 添付したPDFは IndexedDB（この端末内）にだけ保存し、外部へは送信しない
+  let attach = null; // { name, type, size, addedAt, data(ArrayBuffer) }
+  let attachUrl = null;
+  const MAX_PDF = 30 * 1024 * 1024;
 
-  function openImport() {
-    $('#importText').value = '';
-    $('#importResult').textContent = '';
-    $('#btnImportApply').hidden = true;
-    importFound = null;
-    const dlg = $('#dlgImport');
-    dlg.showModal();
-    // ボタンを押した操作の中で欄にカーソルを置く（キーボードが開き、あと1回のタップでメニューが出る）
-    const ta = $('#importText');
-    ta.focus();
-    dlg.scrollTop = 0;
-  }
-
-  function closeImport() {
-    // 読み取った文章は保存せずに消す
-    $('#importText').value = '';
-    $('#importResult').textContent = '';
-    importFound = null;
-    $('#dlgImport').close();
-  }
-
-  function runImport() {
-    const res = $('#importResult');
-    res.textContent = '';
-    const found = ImportParser.parse($('#importText').value);
-    const rows = [];
-    Object.keys(IMPORT_LABELS).forEach(k => {
-      if (!found[k]) return;
-      const shown = /T\d\d:/.test(found[k]) ? reiwaText(found[k]) : found[k];
-      rows.push({ key: k, label: IMPORT_LABELS[k], value: found[k], shown, cur: getPath(report, k) });
-    });
-    (found.cars || []).forEach((c, i) => {
-      const k = 'units.' + i + '.car';
-      rows.push({ key: k, label: (i + 1) + '隊目 車名', value: c, shown: c, cur: getPath(report, k) });
-    });
-    importFound = rows;
-    if (!rows.length) {
-      res.append(el('p', { class: 'note', text: '読み取れる項目が見つかりませんでした。文字が入っているか確認してください。' }));
-      $('#btnImportApply').hidden = true;
-      return;
-    }
-    res.append(el('p', { class: 'note', text: '反映する項目にチェックを入れて「反映」を押してください。' }));
-    rows.forEach((r, i) => {
-      const cb = el('input', { type: 'checkbox', 'data-imp': String(i) });
-      cb.checked = true;
-      res.append(el('label', { class: 'imp-row' }, [
-        cb,
-        el('span', { class: 'imp-body' }, [
-          el('span', { class: 'imp-label', text: r.label }),
-          el('span', { class: 'imp-value', text: r.shown }),
-          r.cur && r.cur !== r.value ? el('span', { class: 'imp-cur', text: '現在：' + (/T\d\d:/.test(r.cur) ? reiwaText(r.cur) : r.cur) + '（上書き）' }) : null,
+  function buildAttachCard() {
+    const input = el('input', { type: 'file', id: 'pdfInput', accept: 'application/pdf,.pdf', class: 'visually-hidden' });
+    input.addEventListener('change', () => onPdfChosen(input).catch(showError));
+    return el('section', { class: 'card attach-card', id: 'gPdf' }, [
+      el('h2', {}, [el('span', { text: '指令書（PDF）' }), el('span', { class: 'badge-sub', text: '任意' })]),
+      input,
+      el('div', { id: 'attachEmpty' }, [
+        el('p', { class: 'note', text: 'ファイルアプリの「書類をスキャン」で作ったPDFを添付すると、Excel出力のときに一緒に出力されます。' }),
+        el('button', { type: 'button', class: 'btn btn-secondary btn-block', text: '📄 指令書PDFを添付', onclick: () => input.click() }),
+      ]),
+      el('div', { id: 'attachFilled', hidden: true }, [
+        el('div', { class: 'attach-info' }, [
+          el('span', { class: 'attach-icon', text: '📄' }),
+          el('span', { class: 'attach-text' }, [
+            el('span', { class: 'attach-name', id: 'attachName' }),
+            el('span', { class: 'attach-meta', id: 'attachMeta' }),
+          ]),
         ]),
-      ]));
-    });
-    $('#btnImportApply').hidden = false;
-    res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el('div', { class: 'mini-btns' }, [
+          el('a', { class: 'btn-mini', id: 'attachView', target: '_blank', rel: 'noopener', text: '表示' }),
+          el('button', { type: 'button', class: 'btn-mini', text: '差し替え', onclick: () => input.click() }),
+          el('button', { type: 'button', class: 'btn-mini btn-mini-ghost', text: '削除', onclick: () => removeAttach().catch(showError) }),
+        ]),
+      ]),
+    ]);
   }
 
-  function applyImport() {
-    if (!importFound) return;
-    let n = 0;
-    document.querySelectorAll('[data-imp]').forEach(cb => {
-      if (!cb.checked) return;
-      const r = importFound[+cb.dataset.imp];
-      setPath(report, r.key, r.value);
-      n++;
-    });
-    if (importFound.some(r => r.key.startsWith('units.1') || r.key.startsWith('units.2') || r.key.startsWith('units.3'))) {
-      document.querySelectorAll('details.unit').forEach((d, i) => { if (report.units[i] && report.units[i].car) d.open = true; });
-    }
-    syncAll();
+  function fmtSize(n) {
+    return n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB';
+  }
+
+  function renderAttach() {
+    if (attachUrl) { URL.revokeObjectURL(attachUrl); attachUrl = null; }
+    $('#attachEmpty').hidden = !!attach;
+    $('#attachFilled').hidden = !attach;
+    if (!attach) return;
+    $('#attachName').textContent = attach.name;
+    $('#attachMeta').textContent = fmtSize(attach.size) + '・Excel出力時に一緒に出力';
+    attachUrl = URL.createObjectURL(new Blob([attach.data], { type: 'application/pdf' }));
+    $('#attachView').href = attachUrl;
+  }
+
+  async function loadAttach() {
+    attach = report.attachName ? (await fileGet(report.id)) || null : null;
+    if (!attach && report.attachName) report.attachName = '';
+    renderAttach();
+  }
+
+  async function onPdfChosen(input) {
+    const f = input.files && input.files[0];
+    input.value = '';
+    if (!f) return;
+    const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+    if (!isPdf) { toast('PDFファイルを選んでください'); return; }
+    if (f.size > MAX_PDF) { toast('ファイルが大きすぎます（30MBまで）'); return; }
+    const data = await f.arrayBuffer();
+    attach = { name: f.name, type: 'application/pdf', size: f.size, addedAt: new Date().toISOString(), data };
+    await filePut(report.id, attach);
+    report.attachName = f.name;
+    await repPut(clone(report));
     changed();
-    closeImport();
-    toast(n + '項目を反映しました');
+    renderAttach();
+    toast('指令書PDFを添付しました');
+  }
+
+  async function removeAttach() {
+    if (!(await confirmBox('添付を削除', '添付した指令書PDFをこの報告書から削除します。', '削除'))) return;
+    await fileDel(report.id);
+    attach = null;
+    report.attachName = '';
+    changed();
+    renderAttach();
+    toast('添付を削除しました');
   }
 
   function bindUi() {
-    $('#btnImportRun').addEventListener('click', runImport);
-    // 文字が挿入されたら自動で読み取る
-    let impTimer = null;
-    $('#importText').addEventListener('input', () => {
-      clearTimeout(impTimer);
-      impTimer = setTimeout(() => { if ($('#importText').value.trim()) runImport(); }, 700);
-    });
-    $('#btnImportApply').addEventListener('click', applyImport);
-    $('#btnImportClose').addEventListener('click', closeImport);
-    $('#dlgImport').addEventListener('cancel', () => { $('#importText').value = ''; });
     $('#btnMenu').addEventListener('click', () => $('#dlgMenu').showModal());
     $('#btnSave').addEventListener('click', () => saveDraft().catch(showError));
     $('#btnExport').addEventListener('click', () => doExport().catch(showError));
