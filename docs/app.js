@@ -864,6 +864,12 @@
       settings.phrasesVersion = CFG.defaults.phrasesVersion;
       await kvSet('settings', settings);
     }
+    // 既に使っている端末の指令種別に「その他」を一度だけ追加（自分で消した後は再追加しない）
+    if (saved && !settings.shireiOtherAdded) {
+      if (!(settings.shireiTypes || []).includes('その他')) settings.shireiTypes = (settings.shireiTypes || []).concat('その他');
+      settings.shireiOtherAdded = true;
+      await kvSet('settings', settings);
+    }
     buildForm();
     bindUi();
     $('#appVersion').textContent = 'アプリの版：' + CFG.appVersion;
