@@ -401,6 +401,18 @@
     syncDerived();
   }
 
+  // 入力欄の表示を保存内容に合わせる（入力中の欄は触らない）
+  function resyncInputs() {
+    if (!report) return;
+    document.querySelectorAll('[data-bind]').forEach(inp => {
+      if (inp === document.activeElement) return;
+      const v = getPath(report, inp.dataset.bind) || '';
+      if (inp.value !== v) inp.value = v;
+    });
+    document.querySelectorAll('[data-chips]').forEach(w => syncChipsFor(w.dataset.chips));
+    syncDerived();
+  }
+
   function syncDerived() {
     ['kakuchi', 'shirei', 'shutsudo'].forEach(k => {
       const p = document.querySelector('[data-preview="' + k + '"]');
@@ -816,10 +828,14 @@
       if (d.id === 'dlgConfirm') return;
       d.addEventListener('click', e => { if (e.target === d) d.close(); });
     });
-    // アプリを閉じる・切り替える前に保存
+    // アプリを閉じる・切り替える前に保存。戻ってきたときは入力欄を保存内容で表示し直す
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden' && report) { clearTimeout(saveTimer); kvSet('current', report); }
+      else if (document.visibilityState === 'visible') resyncInputs();
     });
+    // Safariが画面を復元するときに入力欄を空で上書きすることがあるため、表示し直す
+    window.addEventListener('pageshow', () => { resyncInputs(); setTimeout(resyncInputs, 300); });
+    window.addEventListener('load', () => { setTimeout(resyncInputs, 0); setTimeout(resyncInputs, 500); });
   }
 
   /* ---------------- 起動 ---------------- */
@@ -853,6 +869,7 @@
     $('#appVersion').textContent = 'アプリの版：' + CFG.appVersion;
     const cur = await kvGet('current');
     await loadReport(cur || newReport());
+    setTimeout(resyncInputs, 300); setTimeout(resyncInputs, 1000);
     // ストレージの永続化を要求（自動削除されにくくする）
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
